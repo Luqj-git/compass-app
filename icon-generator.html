@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>图标生成器</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: #1a0f0a;
+      color: #e5d5b0;
+      font-family: 'KaiTi', serif;
+      gap: 30px;
+    }
+    canvas {
+      border-radius: 30px;
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
+    }
+    .btn-group {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: #3e2b1c;
+      border: 2px solid #b4945a;
+      color: #eedbba;
+      padding: 16px 36px;
+      border-radius: 50px;
+      font-size: 18px;
+      cursor: pointer;
+      font-weight: bold;
+      letter-spacing: 2px;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #b4943c;
+      color: #0f0802;
+      box-shadow: 0 0 20px #e0b040;
+    }
+    .size-label {
+      font-size: 20px;
+      color: #d4af37;
+    }
+  </style>
+</head>
+<body>
+  <h2>🧭 风水罗盘 · 图标生成器</h2>
+  <canvas id="iconCanvas" width="512" height="512"></canvas>
+  <div class="size-label">预览: 512x512</div>
+  <div class="btn-group">
+    <button onclick="downloadIcon(192)">📥 下载 192x192</button>
+    <button onclick="downloadIcon(512)">📥 下载 512x512</button>
+    <button onclick="downloadBoth()">📦 一键下载两个尺寸</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('iconCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function drawIcon(size) {
+      canvas.width = size;
+      canvas.height = size;
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size * 0.42;
+
+      // 背景圆角矩形
+      ctx.clearRect(0, 0, size, size);
+      
+      // 外圈阴影
+      const bgGrad = ctx.createRadialGradient(cx, cy, r*0.3, cx, cy, r*1.1);
+      bgGrad.addColorStop(0, '#3a2818');
+      bgGrad.addColorStop(1, '#1a0f0a');
+      
+      ctx.beginPath();
+      ctx.arc(cx, cy, r*1.05, 0, Math.PI*2);
+      ctx.fillStyle = bgGrad;
+      ctx.fill();
+      
+      // 边框
+      ctx.strokeStyle = '#b49450';
+      ctx.lineWidth = size * 0.015;
+      ctx.stroke();
+
+      // 内圈
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI*2);
+      const innerGrad = ctx.createRadialGradient(cx, cy, r*0.1, cx, cy, r);
+      innerGrad.addColorStop(0, '#5a3e20');
+      innerGrad.addColorStop(1, '#2a1808');
+      ctx.fillStyle = innerGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#c9a458';
+      ctx.lineWidth = size * 0.02;
+      ctx.stroke();
+
+      // 简单八卦符号
+      const trigrams = ['☵','☶','☳','☴','☲','☷','☱','☰'];
+      const positions = [0, 45, 90, 135, 180, 225, 270, 315];
+      positions.forEach((deg, i) => {
+        const rad = deg * Math.PI / 180;
+        const tr = r * 0.55;
+        const tx = cx + Math.sin(rad) * tr;
+        const ty = cy - Math.cos(rad) * tr;
+        ctx.font = `${size*0.08}px serif`;
+        ctx.fillStyle = '#d4af37';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(trigrams[i], tx, ty);
+      });
+
+      // 十字刻度线
+      const cardinals = ['北','东','南','西'];
+      const cardDegs = [0, 90, 180, 270];
+      cardDegs.forEach((deg, i) => {
+        const rad = deg * Math.PI / 180;
+        const innerR = r * 0.65;
+        const outerR = r * 0.92;
+        const x1 = cx + Math.sin(rad) * innerR;
+        const y1 = cy - Math.cos(rad) * innerR;
+        const x2 = cx + Math.sin(rad) * outerR;
+        const y2 = cy - Math.cos(rad) * outerR;
+        
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = '#f5e6b8';
+        ctx.lineWidth = size * 0.02;
+        ctx.stroke();
+
+        const textR = r * 0.78;
+        const tx = cx + Math.sin(rad) * textR;
+        const ty = cy - Math.cos(rad) * textR;
+        ctx.font = `bold ${size*0.06}px "KaiTi", serif`;
+        ctx.fillStyle = '#f7e9b0';
+        ctx.fillText(cardinals[i], tx, ty);
+      });
+
+      // 指北针（红色箭头）
+      const arrowLen = r * 0.7;
+      const arrowW = r * 0.12;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - arrowLen);
+      ctx.lineTo(cx - arrowW, cy - r*0.2);
+      ctx.lineTo(cx + arrowW, cy - r*0.2);
+      ctx.closePath();
+      ctx.fillStyle = '#d43f3f';
+      ctx.fill();
+
+      // 指南针（灰色）
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + arrowLen);
+      ctx.lineTo(cx - arrowW, cy + r*0.2);
+      ctx.lineTo(cx + arrowW, cy + r*0.2);
+      ctx.closePath();
+      ctx.fillStyle = '#8a7a60';
+      ctx.fill();
+
+      // 中心点
+      ctx.beginPath();
+      ctx.arc(cx, cy, r*0.08, 0, Math.PI*2);
+      ctx.fillStyle = '#d4af37';
+      ctx.fill();
+      ctx.strokeStyle = '#1a0c00';
+      ctx.lineWidth = size * 0.01;
+      ctx.stroke();
+    }
+
+    // 初始绘制512
+    drawIcon(512);
+
+    function downloadIcon(size) {
+      drawIcon(size);
+      const link = document.createElement('a');
+      link.download = `icon-${size}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      // 恢复512预览
+      setTimeout(() => drawIcon(512), 100);
+    }
+
+    function downloadBoth() {
+      downloadIcon(192);
+      setTimeout(() => downloadIcon(512), 300);
+    }
+  </script>
+</body>
+</html>

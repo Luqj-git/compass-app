@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>风水罗盘 · 电子罗盘</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="风水罗盘">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect width='200' height='200' fill='%231a0f0a' rx='40'/><text x='100' y='120' font-size='80' text-anchor='middle' fill='%23d4af37'>🧭</text></svg>">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Serif SC', '华文楷体', 'KaiTi', '楷体', '宋体', 'SimSun', 'STSong', serif;
+      background: #1a0f0a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #e5d5b0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .app-container {
+      background: radial-gradient(circle at center, #2c1a12 0%, #130a05 100%);
+      border-radius: 60px;
+      padding: 20px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.8), inset 0 0 20px rgba(180, 130, 80, 0.3);
+      border: 2px solid #6b4f32;
+      max-width: 500px;
+      width: 100%;
+    }
+
+    .compass-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      box-shadow: 0 0 40px rgba(200, 150, 80, 0.5), inset 0 0 30px rgba(0,0,0,0.7);
+    }
+
+    .center-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20%;
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 30% 30%, #d4af37, #8b6914);
+      border-radius: 50%;
+      border: 3px solid #2c1a0e;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.7), inset 0 3px 8px rgba(255,255,200,0.7);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: 0.2s;
+      color: #1a0c00;
+      font-weight: bold;
+      font-size: 14px;
+      letter-spacing: 2px;
+    }
+
+    .center-btn:active {
+      transform: translate(-50%, -50%) scale(0.92);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.8), inset 0 2px 6px rgba(255,255,200,0.8);
+    }
+
+    .info-panel {
+      margin-top: 25px;
+      background: rgba(20, 10, 5, 0.8);
+      backdrop-filter: blur(10px);
+      border-radius: 40px;
+      padding: 18px 20px;
+      border: 1px solid #7a5c3a;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    }
+
+    .direction-main {
+      font-size: 42px;
+      font-weight: bold;
+      color: #f7e59c;
+      text-shadow: 0 0 15px #b8860b;
+      letter-spacing: 6px;
+      line-height: 1.2;
+    }
+
+    .direction-detail {
+      font-size: 20px;
+      color: #c9aa6b;
+      margin: 5px 0 10px;
+      display: flex;
+      justify-content: center;
+      gap: 25px;
+      flex-wrap: wrap;
+    }
+
+    .degree {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 24px;
+      color: #dfc28a;
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: #3e2b1c;
+      border: 1px solid #b4945a;
+      color: #eedbba;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-size: 16px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      cursor: pointer;
+      backdrop-filter: blur(5px);
+      transition: all 0.25s;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(40, 24, 12, 0.9);
+    }
+
+    .btn.active {
+      background: #b4943c;
+      color: #0f0802;
+      border-color: #f3d779;
+      box-shadow: 0 0 18px #e0b040;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #8b7858;
+    }
+
+    @media (max-width: 400px) {
+      .btn {
+        padding: 10px 18px;
+        font-size: 14px;
+      }
+      .direction-main {
+        font-size: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="compass-wrapper" id="compassWrapper">
+      <canvas id="compassCanvas" aria-label="风水罗盘"></canvas>
+      <div class="center-btn" id="calibrateBtn">校准</div>
+    </div>
+
+    <div class="info-panel">
+      <div class="direction-main" id="directionText">北</div>
+      <div class="direction-detail">
+        <span id="mountainText">子山</span>
+        <span class="degree" id="degreeText">0.0°</span>
+      </div>
+      <div class="control-row">
+        <button class="btn active" id="modeAutoBtn">🧭 自动</button>
+        <button class="btn" id="modeManualBtn">✋ 手动</button>
+      </div>
+      <div class="hint" id="hintText">自动模式：请授权陀螺仪</div>
+    </div>
+  </div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+	navigator.serviceWorker.register('/sw.js');
+  }
+</script>
+  <script>
+    (function() {
+      // ---------- 二十四山向数据 ----------
+      const MOUNTAINS = [
+        { name: "子", degree: 0, direction: "北" },
+        { name: "癸", degree: 15, direction: "北" },
+        { name: "丑", degree: 30, direction: "东北" },
+        { name: "艮", degree: 45, direction: "东北" },
+        { name: "寅", degree: 60, direction: "东北" },
+        { name: "甲", degree: 75, direction: "东" },
+        { name: "卯", degree: 90, direction: "东" },
+        { name: "乙", degree: 105, direction: "东" },
+        { name: "辰", degree: 120, direction: "东南" },
+        { name: "巽", degree: 135, direction: "东南" },
+        { name: "巳", degree: 150, direction: "东南" },
+        { name: "丙", degree: 165, direction: "南" },
+        { name: "午", degree: 180, direction: "南" },
+        { name: "丁", degree: 195, direction: "南" },
+        { name: "未", degree: 210, direction: "西南" },
+        { name: "坤", degree: 225, direction: "西南" },
+        { name: "申", degree: 240, direction: "西南" },
+        { name: "庚", degree: 255, direction: "西" },
+        { name: "酉", degree: 270, direction: "西" },
+        { name: "辛", degree: 285, direction: "西" },
+        { name: "戌", degree: 300, direction: "西北" },
+        { name: "乾", degree: 315, direction: "西北" },
+        { name: "亥", degree: 330, direction: "西北" },
+        { name: "壬", degree: 345, direction: "北" }
+      ];
+
+      // 四正方向
+      const CARDINALS = ["北", "东", "南", "西"];
+
+      // ---------- DOM 元素 ----------
+      const canvas = document.getElementById('compassCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('compassWrapper');
+      const directionTextEl = document.getElementById('directionText');
+      const mountainTextEl = document.getElementById('mountainText');
+      const degreeTextEl = document.getElementById('degreeText');
+      const hintEl = document.getElementById('hintText');
+      const modeAutoBtn = document.getElementById('modeAutoBtn');
+      const modeManualBtn = document.getElementById('modeManualBtn');
+      const calibrateBtn = document.getElementById('calibrateBtn');
+
+      // ---------- 状态 ----------
+      let mode = 'auto'; // 'auto' 或 'manual'
+      let currentHeading = 0;        // 0-360, 0=北, 顺时针增加
+      let manualAngle = 0;          // 手动旋转累积角度
+      let isManualDragging = false;
+      let lastManualTouchAngle = null;
+      let animationId = null;
+
+      // 陀螺仪相关
+      let hasOrientationPermission = false;
+      let initialAlpha = null;
+      let deviceOrientationAbsolute = false;
+      let smoothedHeading = 0;
+
+      // ---------- 工具函数：角度标准化 ----------
+      function normalizeAngle(angle) {
+        return ((angle % 360) + 360) % 360;
+      }
+
+      // ---------- 根据角度获取山向 ----------
+      function getMountainFromHeading(headingDeg) {
+        // headingDeg: 0=北, 顺时针
+        let best = MOUNTAINS[0];
+        let minDiff = 360;
+        for (let m of MOUNTAINS) {
+          let diff = Math.abs(headingDeg - m.degree);
+          if (diff > 180) diff = 360 - diff;
+          if (diff < minDiff) {
+            minDiff = diff;
+            best = m;
+          }
+        }
+        return best;
+      }
+
+      // ---------- 更新UI文字 ----------
+      function updateUI(heading) {
+        const h = normalizeAngle(heading);
+        const mountain = getMountainFromHeading(h);
+        directionTextEl.textContent = mountain.direction;
+        mountainTextEl.textContent = mountain.name + "山";
+        degreeTextEl.textContent = h.toFixed(1) + "°";
+
+        // 高亮正方向文字效果（视觉上已用颜色区分）
+      }
+
+      // ---------- 绘制罗盘 ----------
+      function drawCompass(headingDeg) {
+        if (!canvas || !ctx) return;
+        
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w === 0 || h === 0) return;
+        
+        // 设置canvas实际像素，避免模糊
+        canvas.width = w * window.devicePixelRatio;
+        canvas.height = h * window.devicePixelRatio;
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        
+        const centerX = w / 2;
+        const centerY = h / 2;
+        const radius = Math.min(w, h) * 0.42; // 留边
+        
+        ctx.clearRect(0, 0, w, h);
+        
+        // 绘制背景底盘
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        
+        // 外圈装饰
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#2a1a0c';
+        ctx.fill();
+        ctx.strokeStyle = '#b49450';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        
+        // 主底盘
+        const grad = ctx.createRadialGradient(0, 0, radius*0.2, 0, 0, radius);
+        grad.addColorStop(0, '#4a3820');
+        grad.addColorStop(0.7, '#2f1f10');
+        grad.addColorStop(1, '#1a0e04');
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = '#c9a458';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        
+        // 内圈
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.78, 0, 2 * Math.PI);
+        ctx.strokeStyle = '#8b7340';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        
+        // 绘制二十四山刻度与文字 (底盘固定，不旋转)
+        // 注意：罗盘传统上地盘不动，天盘(指针)旋转。这里采用指针固定指北，底盘旋转方式。
+        // 更符合直觉：北（0°）始终在屏幕上方，罗盘文字随 heading 旋转。
+        // 我们让整个盘面旋转 -headingDeg，使得“北”始终指向实际北方。
+        ctx.save();
+        ctx.rotate(-headingDeg * Math.PI / 180);
+        
+        // 绘制二十四山刻度线
+        for (let i = 0; i < 24; i++) {
+          const angle = (i * 15) * Math.PI / 180;
+          const isCardinal = (i % 6 === 0); // 四正：子午卯酉
+          const isMajor = (i % 2 === 0);    // 包括四正和其他天干
+          
+          const innerR = radius * 0.7;
+          const outerR = radius * (isCardinal ? 0.96 : (isMajor ? 0.92 : 0.88));
+          const textR = radius * 0.64;
+          
+          const x1 = Math.sin(angle) * innerR;
+          const y1 = -Math.cos(angle) * innerR;
+          const x2 = Math.sin(angle) * outerR;
+          const y2 = -Math.cos(angle) * outerR;
+          
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = isCardinal ? '#f5e6b8' : '#b4945a';
+          ctx.lineWidth = isCardinal ? 2.5 : 1.2;
+          ctx.stroke();
+          
+          // 文字
+          const tx = Math.sin(angle) * textR;
+          const ty = -Math.cos(angle) * textR;
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(angle); // 让文字正向朝向圆心外侧
+          ctx.font = `${isCardinal ? 'bold ' : ''}${isCardinal ? 14 : 11}px "Noto Serif SC", "KaiTi", "楷体", serif`;
+          ctx.fillStyle = isCardinal ? '#f7e9b0' : '#dac28c';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(MOUNTAINS[i].name, 0, 0);
+          ctx.restore();
+        }
+        
+        // 绘制八卦符号简写（简化表示）
+        const trigrams = ['☵','☶','☳','☴','☲','☷','☱','☰']; // 坎艮震巽离坤兑乾
+        const trigramPositions = [0, 45, 90, 135, 180, 225, 270, 315];
+        for (let i = 0; i < trigramPositions.length; i++) {
+          const angle = trigramPositions[i] * Math.PI / 180;
+          const r = radius * 0.48;
+          const tx = Math.sin(angle) * r;
+          const ty = -Math.cos(angle) * r;
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.font = '18px "Noto Serif SC", serif';
+          ctx.fillStyle = '#d4af37';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(trigrams[i], 0, 0);
+          ctx.restore();
+        }
+        
+        ctx.restore(); // 恢复旋转
+        
+        // 绘制固定指北针 (始终指向屏幕上方，即实际北方)
+        // 红色箭头指向北(上)
+        ctx.save();
+        const arrowSize = radius * 0.18;
+        // 北箭头 (红色)
+        ctx.beginPath();
+        ctx.moveTo(0, -radius * 0.88);
+        ctx.lineTo(-arrowSize/2, -radius*0.55);
+        ctx.lineTo(arrowSize/2, -radius*0.55);
+        ctx.closePath();
+        ctx.fillStyle = '#d43f3f';
+        ctx.shadowColor = '#ff6060';
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        // 南箭头 (白色/灰色)
+        ctx.beginPath();
+        ctx.moveTo(0, radius * 0.88);
+        ctx.lineTo(-arrowSize/2, radius*0.55);
+        ctx.lineTo(arrowSize/2, radius*0.55);
+        ctx.closePath();
+        ctx.fillStyle = '#b0a080';
+        ctx.shadowColor = '#706050';
+        ctx.fill();
+        ctx.restore();
+        
+        // 中心点
+        ctx.beginPath();
+        ctx.arc(0, 0, radius*0.06, 0, 2*Math.PI);
+        ctx.fillStyle = '#1a0c00';
+        ctx.fill();
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        ctx.restore(); // 恢复translate
+      }
+
+      // ---------- 动画循环 ----------
+      function renderLoop() {
+        let targetHeading;
+        if (mode === 'auto') {
+          targetHeading = smoothedHeading;
+        } else {
+          targetHeading = manualAngle;
+        }
+        currentHeading = targetHeading;
+        drawCompass(currentHeading);
+        updateUI(currentHeading);
+        animationId = requestAnimationFrame(renderLoop);
+      }
+
+      // ---------- 陀螺仪处理 ----------
+      function handleOrientation(event) {
+        if (mode !== 'auto') return;
+        
+        let alpha;
+        if (event.webkitCompassHeading !== undefined) {
+          // iOS 绝对方向
+          alpha = event.webkitCompassHeading;
+          deviceOrientationAbsolute = true;
+        } else if (event.absolute && event.alpha !== null) {
+          alpha = 360 - event.alpha; // 转换为顺时针北0
+          deviceOrientationAbsolute = true;
+        } else if (event.alpha !== null) {
+          alpha = 360 - event.alpha;
+        } else {
+          return;
+        }
+        
+        if (alpha == null) return;
+        
+        // 简单平滑
+        if (smoothedHeading === 0 && alpha !== 0) smoothedHeading = alpha;
+        smoothedHeading = smoothedHeading * 0.7 + alpha * 0.3;
+        
+        if (!hasOrientationPermission) {
+          hasOrientationPermission = true;
+          hintEl.textContent = '自动模式：陀螺仪已连接';
+        }
+      }
+
+      function requestOrientationPermission() {
+        if (typeof DeviceOrientationEvent !== 'undefined') {
+          if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            // iOS 13+ 需要用户手势触发
+            DeviceOrientationEvent.requestPermission()
+              .then(state => {
+                if (state === 'granted') {
+                  window.addEventListener('deviceorientation', handleOrientation, true);
+                  hintEl.textContent = '自动模式：已授权';
+                } else {
+                  hintEl.textContent = '需要陀螺仪权限，请点击校准重试';
+                }
+              })
+              .catch(console.error);
+          } else {
+            // Android 或旧版iOS
+            window.addEventListener('deviceorientation', handleOrientation, true);
+            hintEl.textContent = '自动模式：正在使用陀螺仪';
+          }
+        } else {
+          hintEl.textContent = '您的设备不支持陀螺仪，请使用手动模式';
+          modeAutoBtn.disabled = true;
+        }
+      }
+
+      // ---------- 手动旋转处理 ----------
+      function getTouchAngle(e) {
+        const rect = wrapper.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const touch = e.touches[0];
+        const dx = touch.clientX - centerX;
+        const dy = touch.clientY - centerY;
+        return Math.atan2(dy, dx) * 180 / Math.PI; // -180~180
+      }
+
+      function onTouchStart(e) {
+        if (mode !== 'manual') return;
+        e.preventDefault();
+        if (e.touches.length === 1) {
+          isManualDragging = true;
+          lastManualTouchAngle = getTouchAngle(e);
+        }
+      }
+
+      function onTouchMove(e) {
+        if (!isManualDragging || mode !== 'manual') return;
+        e.preventDefault();
+        if (e.touches.length === 1) {
+          const currentAngle = getTouchAngle(e);
+          if (lastManualTouchAngle !== null) {
+            let delta = currentAngle - lastManualTouchAngle;
+            if (delta > 180) delta -= 360;
+            if (delta < -180) delta += 360;
+            manualAngle = normalizeAngle(manualAngle - delta); // 反向旋转以模拟盘面转动
+          }
+          lastManualTouchAngle = currentAngle;
+        }
+      }
+
+      function onTouchEnd(e) {
+        isManualDragging = false;
+        lastManualTouchAngle = null;
+      }
+
+      // 鼠标支持（桌面调试）
+      function onMouseDown(e) {
+        if (mode !== 'manual') return;
+        e.preventDefault();
+        isManualDragging = true;
+        const rect = wrapper.getBoundingClientRect();
+        const centerX = rect.left + rect.width/2;
+        const centerY = rect.top + rect.height/2;
+        const dx = e.clientX - centerX;
+        const dy = e.clientY - centerY;
+        lastManualTouchAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+      }
+
+      function onMouseMove(e) {
+        if (!isManualDragging || mode !== 'manual') return;
+        e.preventDefault();
+        const rect = wrapper.getBoundingClientRect();
+        const centerX = rect.left + rect.width/2;
+        const centerY = rect.top + rect.height/2;
+        const dx = e.clientX - centerX;
+        const dy = e.clientY - centerY;
+        const currentAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+        if (lastManualTouchAngle !== null) {
+          let delta = currentAngle - lastManualTouchAngle;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+          manualAngle = normalizeAngle(manualAngle - delta);
+        }
+        lastManualTouchAngle = currentAngle;
+      }
+
+      function onMouseUp() {
+        isManualDragging = false;
+        lastManualTouchAngle = null;
+      }
+
+      // ---------- 模式切换 ----------
+      function setMode(newMode) {
+        mode = newMode;
+        if (mode === 'auto') {
+          modeAutoBtn.classList.add('active');
+          modeManualBtn.classList.remove('active');
+          hintEl.textContent = hasOrientationPermission ? '自动模式：陀螺仪工作中' : '自动模式：尝试连接陀螺仪...';
+          if (!hasOrientationPermission) {
+            requestOrientationPermission();
+          }
+        } else {
+          modeManualBtn.classList.add('active');
+          modeAutoBtn.classList.remove('active');
+          hintEl.textContent = '手动模式：在罗盘上滑动旋转';
+          // 手动模式初始化角度为当前heading
+          manualAngle = currentHeading;
+        }
+      }
+
+      // 校准按钮：重置方向为北
+      function calibrate() {
+        if (mode === 'auto') {
+          // 重新请求权限或重置平滑值
+          smoothedHeading = 0;
+          hintEl.textContent = '校准中... 请将手机指向北方';
+          setTimeout(() => {
+            if (hasOrientationPermission) {
+              hintEl.textContent = '自动模式：已重新校准';
+            }
+          }, 1000);
+        } else {
+          manualAngle = 0;
+          hintEl.textContent = '手动模式：已重置为北';
+        }
+      }
+
+      // ---------- 初始化事件绑定 ----------
+      function bindEvents() {
+        // 模式按钮
+        modeAutoBtn.addEventListener('click', () => setMode('auto'));
+        modeManualBtn.addEventListener('click', () => setMode('manual'));
+        
+        // 校准
+        calibrateBtn.addEventListener('click', calibrate);
+        
+        // 手动触摸事件
+        wrapper.addEventListener('touchstart', onTouchStart, {passive: false});
+        wrapper.addEventListener('touchmove', onTouchMove, {passive: false});
+        wrapper.addEventListener('touchend', onTouchEnd);
+        wrapper.addEventListener('touchcancel', onTouchEnd);
+        
+        // 鼠标事件
+        wrapper.addEventListener('mousedown', onMouseDown);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+        
+        // 窗口大小变化重绘
+        window.addEventListener('resize', () => {
+          drawCompass(currentHeading);
+        });
+      }
+
+      // ---------- 启动 ----------
+      function init() {
+        bindEvents();
+        // 默认自动模式
+        setMode('auto');
+        requestOrientationPermission();
+        // 启动渲染循环
+        renderLoop();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
